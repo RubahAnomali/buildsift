@@ -41,6 +41,10 @@
       <div id="reload" hidden role="status">
         Reload open pages to apply this change.
       </div>
+      <p id="privateNote" hidden>
+        Private window. Change site settings and save measurements in a regular
+        window.
+      </p>
       <p id="status" role="status">Checking this page…</p>
       <main hidden>
         <section class="shield" id="shield">
@@ -80,13 +84,13 @@
         <section id="comparison">
           <div>
             <h2>Compare visits</h2>
-            <div id="change"></div>
+            <div id="change" role="status"></div>
             <div id="driver" hidden></div>
           </div>
           <button id="save">Save size</button>
         </section>
         <button id="clear" hidden>Forget saved size</button>
-        <button id="largest" aria-controls="downloads">
+        <button id="largest" aria-controls="downloads" aria-expanded="false">
           Largest downloads <span aria-hidden="true">+</span>
         </button>
         <details>

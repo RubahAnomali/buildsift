@@ -14,13 +14,13 @@ export function readPage() {
       continue;
     }
     if (!/^https?:$/.test(url.protocol)) continue;
-    const document = entry.entryType === "navigation";
+    const isDocument = entry.entryType === "navigation";
     items.push({
-      name: document
+      name: isDocument
         ? "Page document"
         : url.pathname.split("/").pop() || url.hostname,
       source: url.hostname,
-      type: document ? "document" : entry.initiatorType,
+      type: isDocument ? "document" : entry.initiatorType,
       bytes: entry.transferSize || 0,
       cached: entry.transferSize === 0 && entry.decodedBodySize > 0,
     });

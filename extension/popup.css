@@ -354,3 +354,33 @@ h1 {
   font-weight: 600;
   margin-top: 4px;
 }
+
+#privateNote {
+  color: #4a625b;
+}
+#comparison > div {
+  min-width: 0;
+}
+#comparison button {
+  flex-shrink: 0;
+}
+#files li div {
+  overflow: hidden;
+}
+#files li b {
+  flex-shrink: 0;
+}
+#host,
+#fileHost,
+#files span,
+#files small {
+  unicode-bidi: isolate;
+}
+@media (forced-colors: active) {
+  button {
+    border: 1px solid ButtonText;
+  }
+  [role="switch"]::after {
+    background: ButtonText;
+  }
+}

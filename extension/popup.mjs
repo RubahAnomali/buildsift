@@ -26,6 +26,8 @@ const colors = {
   Other: "#e29351",
 };
 let page, stats, key, tabId;
+let privateTab = true;
+let saving = false;
 
 function element(tag, text) {
   const node = document.createElement(tag);
@@ -36,7 +38,9 @@ function element(tag, text) {
 function renderSizes() {
   $("size").textContent = stats.bytes ? size(stats.bytes) : "No size reported";
   $("summary").textContent =
-    "Measured transfers · " + stats.files.length + " requests";
+    "Measured transfers \u00b7 " +
+    stats.files.length +
+    (stats.files.length === 1 ? " request" : " requests");
   $("groups").replaceChildren();
   $("bar").replaceChildren();
   Object.entries(stats.groups).forEach(([title, bytes]) => {
@@ -81,6 +85,9 @@ function renderSizes() {
 }
 
 async function renderComparison() {
+  $("comparison").hidden = privateTab;
+  $("clear").hidden = true;
+  if (privateTab) return;
   const { saved } = await api.storage.local.get("saved");
   const same = saved?.key === key;
   const biggest =
@@ -112,7 +119,7 @@ function renderSwitch(rules) {
   $("global").setAttribute("aria-checked", String(active));
   $("master").hidden = false;
   if (!page) return;
-  $("blocking").disabled = !active;
+  $("blocking").disabled = !active || privateTab;
   const sitePaused = Boolean(exceptionFor(rules, page.host));
   const enabled = active && !sitePaused;
   $("shield").classList.toggle("paused", !enabled);
@@ -138,11 +145,16 @@ async function refresh() {
   main.hidden = true;
   try {
     page = null;
+    key = null;
+    $("privateNote").hidden = true;
     renderSwitch(await dnr.getDynamicRules());
     const [tab] = await api.tabs.query({
       active: true,
       currentWindow: true,
     });
+    privateTab =
+      tab.incognito === true || api.extension?.inIncognitoContext === true;
+    $("privateNote").hidden = !privateTab;
     const [result] = await api.scripting.executeScript({
       target: { tabId: tab.id },
       func: readPage,
@@ -180,7 +192,7 @@ async function refresh() {
     }
     stats = summarize(page.items);
     renderSizes();
-    key = await pageKey(page.page);
+    if (!privateTab) key = await pageKey(page.page);
     await renderComparison();
     main.hidden = false;
     $("status").textContent = "";
@@ -193,6 +205,7 @@ async function refresh() {
 }
 
 async function changeBlocking(global) {
+  if (!global && (!page || privateTab)) return;
   $("global").disabled = $("blocking").disabled = $("refresh").disabled = true;
   try {
     const rules = await dnr.getDynamicRules();
@@ -206,7 +219,7 @@ async function changeBlocking(global) {
   } finally {
     $("global").disabled = $("refresh").disabled = false;
     $("blocking").disabled =
-      $("global").getAttribute("aria-checked") === "false";
+      privateTab || $("global").getAttribute("aria-checked") === "false";
   }
 }
 
@@ -239,7 +252,7 @@ $("skip").onclick = async () => {
       func: skipAvailableAd,
     });
     $("feedback").textContent = result?.result
-      ? "Pressed the player�s Skip Ad button."
+      ? "Pressed the Skip Ad button."
       : "No available Skip Ad button. Try again when it appears.";
   } catch {
     $("feedback").textContent = "Could not reach the player.";
@@ -247,6 +260,10 @@ $("skip").onclick = async () => {
 };
 
 async function updateSaved(remove) {
+  if (privateTab || !key || saving) return;
+  if (!remove && (!stats.bytes || page.loading)) return;
+  saving = true;
+  $("save").disabled = $("clear").disabled = $("refresh").disabled = true;
   try {
     if (remove) await api.storage.local.remove("saved");
     else
@@ -256,10 +273,16 @@ async function updateSaved(remove) {
     await renderComparison();
   } catch {
     $("status").textContent = "Could not update the saved size on this device.";
+  } finally {
+    saving = false;
+    $("save").disabled = !stats.bytes || page.loading;
+    $("clear").disabled = $("refresh").disabled = false;
+    $("save").focus();
   }
 }
 
 function showDownloads(open) {
+  $("largest").setAttribute("aria-expanded", String(open));
   $("overview").hidden = open;
   $("downloads").hidden = !open;
   $(open ? "back" : "largest").focus();
