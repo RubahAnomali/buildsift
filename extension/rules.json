@@ -1,0 +1,40 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": {
+      "type": "block"
+    },
+    "condition": {
+      "domainType": "thirdParty",
+      "requestDomains": [
+        "2mdn.net",
+        "adform.net",
+        "adnxs.com",
+        "adsrvr.org",
+        "adsymptotic.com",
+        "adtrafficquality.google",
+        "amazon-adsystem.com",
+        "casalemedia.com",
+        "contextweb.com",
+        "criteo.com",
+        "criteo.net",
+        "doubleclick.net",
+        "googlesyndication.com",
+        "googletagservices.com",
+        "media.net",
+        "openx.net",
+        "outbrain.com",
+        "pubmatic.com",
+        "rubiconproject.com",
+        "smartadserver.com",
+        "taboola.com",
+        "teads.tv",
+        "yieldmo.com"
+      ],
+      "excludedResourceTypes": [
+        "main_frame"
+      ]
+    }
+  }
+]

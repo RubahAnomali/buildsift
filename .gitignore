@@ -3,3 +3,6 @@ __pycache__/
 .venv/
 .ruff_cache/
 *.buildsift.json
+extension/_metadata/
+node_modules/
+dist/

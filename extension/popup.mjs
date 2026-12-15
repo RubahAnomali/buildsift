@@ -1,0 +1,221 @@
+import { skipAvailableAd } from "./player.mjs";
+import { readPage, summarize, pageKey, size, difference } from "./measure.mjs";
+import {
+  exceptionFor,
+  toggleRules,
+  toggleGlobal,
+  globallyEnabled,
+} from "./blocking.mjs";
+
+const $ = (id) => document.getElementById(id);
+const api = globalThis.browser ?? chrome;
+const dnr = api.declarativeNetRequest;
+const colors = ["#c4fb7c", "#a8d9ff", "#ffbd90", "#e1c2ff", "#d8dfd9"];
+let page, stats, key, tabId;
+
+function element(tag, text) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function renderSizes() {
+  $("size").textContent = stats.bytes ? size(stats.bytes) : "No size reported";
+  $("summary").textContent =
+    "Measured transfers · " + stats.files.length + " requests";
+  $("groups").replaceChildren();
+  $("bar").replaceChildren();
+  Object.entries(stats.groups).forEach(([title, bytes], index) => {
+    if (!bytes) return;
+    const row = element("div");
+    row.className = "category";
+    const dot = element("i");
+    const segment = element("div");
+    dot.style.background = segment.style.background = colors[index];
+    segment.style.width = (100 * bytes) / stats.bytes + "%";
+    $("bar").append(segment);
+    row.append(dot, element("span", title), element("b", size(bytes)));
+    $("groups").append(row);
+  });
+
+  const notes = [];
+  if (page.loading) notes.push("Still loading. Check again shortly.");
+  if (stats.cached) notes.push(stats.cached + " cached.");
+  if (stats.hidden) notes.push(stats.hidden + " with size unavailable.");
+  $("note").textContent = notes.join(" ");
+  $("largest").hidden = !stats.files.length;
+  $("files").replaceChildren();
+  for (const file of stats.files.slice(0, 3)) {
+    const row = element("li");
+    const label = element("div");
+    const name = element("span", file.name);
+    name.title = file.name;
+    name.dir = "auto";
+    label.append(name, element("small", file.source));
+    row.append(label, element("b", size(file.bytes)));
+    $("files").append(row);
+  }
+}
+
+async function renderComparison() {
+  const { saved } = await api.storage.local.get("saved");
+  const same = saved?.key === key;
+  $("clear").hidden = !saved;
+  $("save").disabled = !stats.bytes || page.loading;
+  $("save").textContent = saved ? "Replace size" : "Save size";
+  $("change").textContent =
+    same && stats.bytes
+      ? difference(stats.bytes, saved.bytes) +
+        " vs " +
+        size(saved.bytes) +
+        " saved"
+      : saved && !same
+        ? "One other page saved"
+        : "Save for your next visit";
+}
+
+function renderSwitch(rules) {
+  const active = globallyEnabled(rules);
+  $("global").textContent = active ? "On" : "Off";
+  $("global").setAttribute("aria-checked", String(active));
+  $("master").hidden = false;
+  if (!page) return;
+  $("blocking").disabled = !active;
+  $("paused").hidden = active;
+  const enabled = active && !exceptionFor(rules, page.host);
+  $("skip").disabled = !enabled;
+  $("blocking").textContent = enabled ? "On" : "Off";
+  $("blocking").setAttribute("aria-checked", String(enabled));
+}
+
+async function refresh() {
+  $("global").disabled = $("refresh").disabled = true;
+  $("status").textContent = "Checking this page…";
+  const main = document.querySelector("main");
+  main.hidden = true;
+  try {
+    page = null;
+    renderSwitch(await dnr.getDynamicRules());
+    const [tab] = await api.tabs.query({
+      active: true,
+      currentWindow: true,
+    });
+    const [result] = await api.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: readPage,
+    });
+    if (!result?.result) throw new Error("No HTTP page");
+    page = result.result;
+    tabId = tab.id;
+    const youtube = [
+      "www.youtube.com",
+      "m.youtube.com",
+      "music.youtube.com",
+    ].includes(page.host);
+    $("player").hidden =
+      !youtube &&
+      page.host !== "open.spotify.com" &&
+      !tab.audible &&
+      !tab.mutedInfo?.muted;
+    $("skip").hidden = !youtube;
+    $("feedback").textContent = "";
+    renderMute(tab);
+    $("host").textContent = page.host;
+    renderSwitch(await dnr.getDynamicRules());
+    try {
+      const matches = await dnr.getMatchedRules({
+        tabId: tab.id,
+        minTimeStamp: Math.floor(page.started),
+      });
+      const count = matches.rulesMatchedInfo.filter(
+        (m) => m.rule.rulesetId === "ads",
+      ).length;
+      $("matches").textContent =
+        count + (count === 1 ? " request blocked" : " requests blocked");
+    } catch {
+      $("matches").textContent = "Request count unavailable";
+    }
+    stats = summarize(page.items);
+    renderSizes();
+    key = await pageKey(page.page);
+    await renderComparison();
+    main.hidden = false;
+    $("status").textContent = "";
+  } catch {
+    $("status").textContent =
+      "Open a regular website and click BuildSift again. Browser settings and extension stores restrict access.";
+  } finally {
+    $("global").disabled = $("refresh").disabled = false;
+  }
+}
+
+async function changeBlocking(global) {
+  $("global").disabled = $("blocking").disabled = $("refresh").disabled = true;
+  try {
+    const rules = await dnr.getDynamicRules();
+    await dnr.updateDynamicRules(
+      global ? toggleGlobal(rules) : toggleRules(rules, page.host),
+    );
+    renderSwitch(await dnr.getDynamicRules());
+    $("reload").hidden = false;
+  } catch {
+    $("status").textContent = "Could not update ad blocking. Try again.";
+  } finally {
+    $("global").disabled = $("refresh").disabled = false;
+    $("blocking").disabled =
+      $("global").getAttribute("aria-checked") === "false";
+  }
+}
+
+function renderMute(tab) {
+  $("mute").textContent = tab.mutedInfo?.muted ? "Unmute tab" : "Mute tab";
+}
+
+$("mute").onclick = async () => {
+  $("mute").disabled = true;
+  try {
+    const tab = await api.tabs.get(tabId);
+    const updated = await api.tabs.update(tabId, {
+      muted: !tab.mutedInfo?.muted,
+    });
+    renderMute(updated);
+    $("feedback").textContent = updated.mutedInfo?.muted
+      ? "All sound in this tab stays muted until you unmute it."
+      : "Tab unmuted.";
+  } catch {
+    $("feedback").textContent = "Use the browser tab menu to change sound.";
+  } finally {
+    $("mute").disabled = false;
+  }
+};
+
+$("skip").onclick = async () => {
+  try {
+    const [result] = await api.scripting.executeScript({
+      target: { tabId },
+      func: skipAvailableAd,
+    });
+    $("feedback").textContent = result?.result
+      ? "Pressed the player�s Skip Ad button."
+      : "No available Skip Ad button. Try again when it appears.";
+  } catch {
+    $("feedback").textContent = "Could not reach the player.";
+  }
+};
+
+async function updateSaved(remove) {
+  try {
+    if (remove) await api.storage.local.remove("saved");
+    else await api.storage.local.set({ saved: { key, bytes: stats.bytes } });
+    await renderComparison();
+  } catch {
+    $("status").textContent = "Could not update the saved size on this device.";
+  }
+}
+
+$("global").onclick = () => changeBlocking(true);
+$("blocking").onclick = () => changeBlocking(false);
+$("refresh").onclick = refresh;
+$("save").onclick = () => updateSaved(false);
+$("clear").onclick = () => updateSaved(true);
+refresh();
