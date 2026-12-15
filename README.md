@@ -20,6 +20,7 @@ In Chrome the extensions page is `chrome://extensions`. In Edge it is `edge://ex
 - **Ad blocking** controls the extension everywhere. Turning it back on restores your site preferences.
 - **On this site** controls the exact hostname shown, including across visits. Reload the page after changing either switch. If a page breaks, pause that site and reload.
 - **Check again** rereads the current page without reloading it. The request count can be unavailable in some browsers. One ad can generate several requests.
+- **Largest downloads** shows up to five measured files, their source hosts and transfer sizes. **Back** returns to the same measurement.
 - **Save size** remembers one measurement. Revisit the same page to compare measured bytes. Caching, page content and missing transfer sizes affect comparisons.
 - **Use Skip Ad** presses an available YouTube player button when you click it. **Mute tab** silences all audio in the tab, including music, until you unmute it. It is available on web players and tabs with audio.
 

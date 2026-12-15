@@ -117,6 +117,13 @@ const server = http.createServer((req, res) => {
       await popup.locator("#matches").innerText(),
       "1 request blocked",
     );
+    await popup.locator("#largest").click();
+    await popup.locator("#downloads").waitFor({});
+    assert.match(await popup.locator("#files").innerText(), /script\.js/);
+    assert.equal(await popup.locator("#fileHost").innerText(), "reading.test");
+    await popup.locator("#back").click();
+    await popup.locator("#overview").waitFor({});
+    assert.equal(await popup.locator("#blocking").innerText(), "On");
     await popup.locator("#save").click();
     await popup.locator("#clear").waitFor({});
     await popup.locator("#blocking").click();

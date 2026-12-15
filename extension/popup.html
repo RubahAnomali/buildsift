@@ -8,108 +8,122 @@
     <script type="module" src="popup.mjs"></script>
   </head>
   <body>
-    <header>
-      <svg aria-hidden="true" viewBox="0 0 32 32" width="29" height="29">
-        <rect width="32" height="32" rx="9" fill="#193e36" />
-        <path
-          d="M7 9h18M7 16h13M7 23h7"
-          stroke="#c4fb7c"
-          stroke-width="3.5"
-          stroke-linecap="round"
-        />
-      </svg>
-      <strong>BuildSift</strong>
-      <button
-        id="refresh"
-        title="Reread this tab without reloading the website"
-      >
-        Check again
-      </button>
-    </header>
-    <div id="master" class="row" hidden>
-      <h1>Ad blocking</h1>
-      <button
-        id="global"
-        role="switch"
-        aria-checked="true"
-        aria-label="Ad blocking everywhere"
-      >
-        On
-      </button>
+    <div id="overview">
+      <header>
+        <svg aria-hidden="true" viewBox="0 0 32 32" width="29" height="29">
+          <rect width="32" height="32" rx="9" fill="#193e36" />
+          <path
+            d="M7 9h18M7 16h13M7 23h7"
+            stroke="#c4fb7c"
+            stroke-width="3.5"
+            stroke-linecap="round"
+          />
+        </svg>
+        <strong>BuildSift</strong>
+        <button
+          id="refresh"
+          title="Reread this tab without reloading the website"
+        >
+          Check again
+        </button>
+      </header>
+      <div id="master" class="row" hidden>
+        <h1>Ad blocking</h1>
+        <button
+          id="global"
+          role="switch"
+          aria-checked="true"
+          aria-label="Ad blocking everywhere"
+        >
+          On
+        </button>
+      </div>
+      <div id="reload" hidden role="status">
+        Reload open pages to apply this change.
+      </div>
+      <p id="status" role="status">Checking this page…</p>
+      <main hidden>
+        <section class="shield" id="shield">
+          <div id="host" dir="auto"></div>
+          <div class="row">
+            <h2>On this site</h2>
+            <button
+              role="switch"
+              id="blocking"
+              aria-checked="true"
+              aria-label="Ad blocking for this hostname"
+            >
+              On
+            </button>
+          </div>
+          <div id="matches"></div>
+          <div id="paused" role="status" hidden>
+            <strong id="pauseTitle"></strong>
+            <div id="preference"></div>
+          </div>
+        </section>
+        <section id="player" hidden>
+          <div class="row">
+            <h2>Playback</h2>
+            <button id="skip" hidden>Use Skip Ad</button>
+            <button id="mute">Mute tab</button>
+          </div>
+          <div id="feedback" role="status"></div>
+        </section>
+        <section class="total">
+          <div id="size"></div>
+          <div id="summary"></div>
+          <div id="bar" aria-hidden="true"></div>
+          <div id="groups"></div>
+        </section>
+        <p id="note"></p>
+        <section id="comparison">
+          <div>
+            <h2>Compare visits</h2>
+            <div id="change"></div>
+          </div>
+          <button id="save">Save size</button>
+        </section>
+        <button id="clear" hidden>Forget saved size</button>
+        <button id="largest" aria-controls="downloads">
+          Largest downloads <span aria-hidden="true">+</span>
+        </button>
+        <details>
+          <summary>What does BuildSift block?</summary>
+          <p>
+            BuildSift blocks requests to selected third-party ad networks. It
+            cannot stop every ad. Pausing applies only to this exact hostname.
+            Reload after changing the switch.
+          </p>
+          <p>
+            Blocked requests are counted for this tab since navigation, when
+            available. Several requests may belong to one ad.
+          </p>
+          <p>
+            These are the transfers this tab reports for its main page. Cached
+            files, embedded frames and earlier requests may be missing. File
+            types are estimates. This is not a data bill.
+          </p>
+          <p>
+            Save one size on this device, revisit the same page and open
+            BuildSift again. Saving replaces the previous size. The comparison
+            ignores query strings and fragments.
+          </p>
+        </details>
+      </main>
     </div>
-    <div id="reload" hidden role="status">
-      Reload open pages to apply this change.
-    </div>
-    <p id="status" role="status">Checking this page…</p>
-    <main hidden>
-      <section class="shield" id="shield">
-        <div id="host" dir="auto"></div>
-        <div class="row">
-          <h2>On this site</h2>
-          <button
-            role="switch"
-            id="blocking"
-            aria-checked="true"
-            aria-label="Ad blocking for this hostname"
-          >
-            On
-          </button>
-        </div>
-        <div id="matches"></div>
-        <div id="paused" role="status" hidden>
-          <strong id="pauseTitle"></strong>
-          <div id="preference"></div>
-        </div>
-      </section>
-      <section id="player" hidden>
-        <div class="row">
-          <h2>Playback</h2>
-          <button id="skip" hidden>Use Skip Ad</button>
-          <button id="mute">Mute tab</button>
-        </div>
-        <div id="feedback" role="status"></div>
-      </section>
-      <section class="total">
-        <div id="size"></div>
-        <div id="summary"></div>
-        <div id="bar" aria-hidden="true"></div>
-        <div id="groups"></div>
-      </section>
-      <p id="note"></p>
-      <section id="comparison">
-        <div>
-          <h2>Compare visits</h2>
-          <div id="change"></div>
-        </div>
-        <button id="save">Save size</button>
-      </section>
-      <button id="clear" hidden>Forget saved size</button>
-      <section id="largest">
-        <h2>Largest downloads</h2>
-        <ol id="files"></ol>
-      </section>
-      <details>
-        <summary>What does BuildSift block?</summary>
-        <p>
-          BuildSift blocks requests to selected third-party ad networks. It
-          cannot stop every ad. Pausing applies only to this exact hostname.
-          Reload after changing the switch.
-        </p>
-        <p>
-          Blocked requests are counted for this tab since navigation, when
-          available. Several requests may belong to one ad.
-        </p>
-        <p>
-          These are the transfers this tab reports for its main page. Cached
-          files, embedded frames and earlier requests may be missing. File types
-          are estimates. This is not a data bill.
-        </p>
-        <p>
-          Save one size on this device, revisit the same page and open BuildSift
-          again. Saving replaces the previous size. The comparison ignores query
-          strings and fragments.
-        </p>
-      </details>
-    </main>
+    <section id="downloads" aria-labelledby="downloadHeading" hidden>
+      <header>
+        <button id="back">Back</button>
+        <span id="fileHost" dir="auto"></span>
+      </header>
+      <h1 id="downloadHeading">Largest downloads</h1>
+      <p id="measured"></p>
+      <ol id="files"></ol>
+      <p>
+        Sizes come from this visit. Cached files and requests with hidden sizes
+        are excluded.
+      </p>
+    </section>
   </body>
 </html>

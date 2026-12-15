@@ -34,7 +34,7 @@ export function readPage() {
   };
 }
 
-function category({ type, name }) {
+export function category({ type, name }) {
   if (type === "document") return "Other";
   if (
     ["img", "image"].includes(type) ||

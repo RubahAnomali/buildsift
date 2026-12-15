@@ -1,5 +1,12 @@
 import { skipAvailableAd } from "./player.mjs";
-import { readPage, summarize, pageKey, size, difference } from "./measure.mjs";
+import {
+  category,
+  readPage,
+  summarize,
+  pageKey,
+  size,
+  difference,
+} from "./measure.mjs";
 import {
   exceptionFor,
   toggleRules,
@@ -10,7 +17,13 @@ import {
 const $ = (id) => document.getElementById(id);
 const api = globalThis.browser ?? chrome;
 const dnr = api.declarativeNetRequest;
-const colors = ["#c4fb7c", "#a8d9ff", "#ffbd90", "#e1c2ff", "#d8dfd9"];
+const colors = {
+  Images: "#207859",
+  Scripts: "#568bd6",
+  Media: "#9653af",
+  "Fonts & CSS": "#b95c30",
+  Other: "#e29351",
+};
 let page, stats, key, tabId;
 
 function element(tag, text) {
@@ -25,13 +38,13 @@ function renderSizes() {
     "Measured transfers · " + stats.files.length + " requests";
   $("groups").replaceChildren();
   $("bar").replaceChildren();
-  Object.entries(stats.groups).forEach(([title, bytes], index) => {
+  Object.entries(stats.groups).forEach(([title, bytes]) => {
     if (!bytes) return;
     const row = element("div");
     row.className = "category";
     const dot = element("i");
     const segment = element("div");
-    dot.style.background = segment.style.background = colors[index];
+    dot.style.background = segment.style.background = colors[title];
     segment.style.width = (100 * bytes) / stats.bytes + "%";
     $("bar").append(segment);
     row.append(dot, element("span", title), element("b", size(bytes)));
@@ -45,8 +58,17 @@ function renderSizes() {
   $("note").textContent = notes.join(" ");
   $("largest").hidden = !stats.files.length;
   $("files").replaceChildren();
-  for (const file of stats.files.slice(0, 3)) {
+  const top = stats.files.slice(0, 5);
+  $("fileHost").textContent = page.host;
+  $("measured").textContent =
+    "Top " +
+    top.length +
+    " of " +
+    stats.files.length +
+    (stats.files.length === 1 ? " measured request" : " measured requests");
+  for (const file of top) {
     const row = element("li");
+    row.style.setProperty("--category", colors[category(file)]);
     const label = element("div");
     const name = element("span", file.name);
     name.title = file.name;
@@ -224,6 +246,13 @@ async function updateSaved(remove) {
   }
 }
 
+function showDownloads(open) {
+  $("overview").hidden = open;
+  $("downloads").hidden = !open;
+  $(open ? "back" : "largest").focus();
+}
+$("largest").onclick = () => showDownloads(true);
+$("back").onclick = () => showDownloads(false);
 $("global").onclick = () => changeBlocking(true);
 $("blocking").onclick = () => changeBlocking(false);
 $("refresh").onclick = refresh;
