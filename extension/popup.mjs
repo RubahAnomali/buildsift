@@ -81,8 +81,19 @@ function renderSwitch(rules) {
   $("master").hidden = false;
   if (!page) return;
   $("blocking").disabled = !active;
-  $("paused").hidden = active;
-  const enabled = active && !exceptionFor(rules, page.host);
+  const sitePaused = Boolean(exceptionFor(rules, page.host));
+  const enabled = active && !sitePaused;
+  $("shield").classList.toggle("paused", !enabled);
+  $("paused").hidden = enabled;
+  $("matches").hidden = !enabled;
+  $("pauseTitle").textContent = active
+    ? "Paused on this site"
+    : "All sites paused";
+  $("preference").textContent = active
+    ? "Blocking stays on elsewhere."
+    : sitePaused
+      ? "This site will stay paused when you resume."
+      : "This site will resume with ad blocking.";
   $("skip").disabled = !enabled;
   $("blocking").textContent = enabled ? "On" : "Off";
   $("blocking").setAttribute("aria-checked", String(enabled));

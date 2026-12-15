@@ -6,9 +6,9 @@
 }
 body {
   margin: 0;
-  padding: 16px 18px;
-  width: 380px;
-  background: #f9faf6;
+  padding: 16px 22px;
+  width: 396px;
+  background: #fcfdf9;
   color: #17382f;
   font:
     13px/1.45 system-ui,
@@ -23,6 +23,8 @@ li,
   gap: 9px;
 }
 header {
+  padding-bottom: 16px;
+  border-bottom: 1px solid #dce5db;
   margin-bottom: 16px;
 }
 header strong {
@@ -59,7 +61,7 @@ button:disabled {
 }
 .total {
   padding: 10px 19px 16px;
-  border-radius: 0 0 17px 17px;
+  border-radius: 17px;
   background: #163d35;
   color: #f9fff9;
 }
@@ -170,8 +172,8 @@ p:empty {
   padding: 14px 19px;
   background: #163d35;
   color: #fff;
-  border-radius: 17px 17px 0 0;
-  border-bottom: 1px solid #3c5e55;
+  border-radius: 17px;
+  margin-bottom: 14px;
 }
 .row {
   display: flex;
@@ -214,6 +216,7 @@ h1 {
 }
 #matches {
   color: #dcf0df;
+  font-size: 16px;
 }
 #change {
   max-width: 206px;
@@ -223,8 +226,7 @@ h1 {
   margin: 0 0 12px;
 }
 #paused {
-  color: #ffda98;
-  margin-top: 4px;
+  color: #17382f;
 }
 [role="switch"]:disabled {
   cursor: default;
@@ -243,4 +245,40 @@ h1 {
 }
 #feedback {
   font-size: 12px;
+}
+
+.shield h2 {
+  font-size: 18px;
+}
+.shield.paused {
+  background: #e8efeb;
+  color: #123b32;
+}
+.paused #host,
+#preference {
+  color: #50675f;
+}
+#matches,
+#paused {
+  padding-top: 12px;
+  margin-top: 12px;
+  border-top: 1px solid #386156;
+}
+#paused {
+  border-color: #cddcd3;
+}
+#pauseTitle {
+  display: block;
+  font-size: 18px;
+  margin-bottom: 3px;
+}
+.paused [role="switch"] {
+  background: #cbd5d0;
+}
+.paused :focus-visible {
+  outline-color: #326cb5;
+}
+#player {
+  border-radius: 12px;
+  margin-bottom: 14px;
 }

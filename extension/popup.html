@@ -42,7 +42,7 @@
     </div>
     <p id="status" role="status">Checking this page…</p>
     <main hidden>
-      <section class="shield">
+      <section class="shield" id="shield">
         <div id="host" dir="auto"></div>
         <div class="row">
           <h2>On this site</h2>
@@ -56,8 +56,9 @@
           </button>
         </div>
         <div id="matches"></div>
-        <div id="paused" hidden>
-          Paused everywhere. Your site preference is saved.
+        <div id="paused" role="status" hidden>
+          <strong id="pauseTitle"></strong>
+          <div id="preference"></div>
         </div>
       </section>
       <section id="player" hidden>

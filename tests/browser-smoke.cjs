@@ -121,6 +121,15 @@ const server = http.createServer((req, res) => {
     await popup.locator("#clear").waitFor({});
     await popup.locator("#blocking").click();
     await popup.locator("#reload").waitFor({});
+    await popup.locator("#matches").waitFor({ state: "hidden" });
+    assert.equal(
+      await popup.locator("#pauseTitle").innerText(),
+      "Paused on this site",
+    );
+    await popup.locator("#global").click();
+    assert.match(await popup.locator("#preference").innerText(), /stay paused/);
+    await popup.locator("#global").click();
+    assert.equal(await popup.locator("#blocking").innerText(), "Off");
     await popup.close();
     await visit("reading.test", false);
     popup = await open();
@@ -137,6 +146,10 @@ const server = http.createServer((req, res) => {
     await visit("other.test", false);
     popup = await open();
     assert.equal(await popup.locator("#global").innerText(), "Off");
+    assert.match(
+      await popup.locator("#preference").innerText(),
+      /resume with ad blocking/,
+    );
     await popup.locator("#global").click();
     await popup.close();
     await visit("other.test", true);
