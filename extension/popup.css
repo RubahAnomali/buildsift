@@ -347,3 +347,10 @@ h1 {
   border-top: 1px solid #dce5db;
   padding-top: 14px;
 }
+
+#driver {
+  font-size: 12px;
+  color: #1c684d;
+  font-weight: 600;
+  margin-top: 4px;
+}

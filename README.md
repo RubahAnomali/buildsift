@@ -21,7 +21,7 @@ In Chrome the extensions page is `chrome://extensions`. In Edge it is `edge://ex
 - **On this site** controls the exact hostname shown, including across visits. Reload the page after changing either switch. If a page breaks, pause that site and reload.
 - **Check again** rereads the current page without reloading it. The request count can be unavailable in some browsers. One ad can generate several requests.
 - **Largest downloads** shows up to five measured files, their source hosts and transfer sizes. **Back** returns to the same measurement.
-- **Save size** remembers one measurement. Revisit the same page to compare measured bytes. Caching, page content and missing transfer sizes affect comparisons.
+- **Save size** remembers one measurement. Revisit the same page to compare measured bytes and see which file type changed most. Caching, page content and missing transfer sizes affect comparisons.
 - **Use Skip Ad** presses an available YouTube player button when you click it. **Mute tab** silences all audio in the tab, including music, until you unmute it. It is available on web players and tabs with audio.
 
 ### Coverage
@@ -30,7 +30,7 @@ The [built-in list](extension/rules.json) targets third-party requests and exclu
 
 ## Privacy
 
-The browser applies bundled rules locally. BuildSift has no analytics, account or remote filter server. It uses `activeTab` and `scripting` when you open the popup to inspect the current page and when you request the player action. File names and transfer details stay in the popup. Paused hostnames and the master setting persist as browser rules. Saving a comparison stores a local SHA-256 digest of the page origin and path, plus the measured size. The digest excludes queries and fragments. Use **Forget saved size** to delete it.
+The browser applies bundled rules locally. BuildSift has no analytics, account or remote filter server. It uses `activeTab` and `scripting` when you open the popup to inspect the current page and when you request the player action. File names and transfer details stay in the popup. Paused hostnames and the master setting persist as browser rules. Saving a comparison stores a local SHA-256 digest of the page origin and path, plus total bytes and byte counts by file type. The digest excludes queries and fragments. Use **Forget saved size** to delete it.
 
 ## Development
 

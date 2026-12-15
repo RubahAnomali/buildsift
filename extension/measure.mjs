@@ -105,3 +105,18 @@ export function difference(current, previous) {
     ? "Same measured size"
     : size(Math.abs(delta)) + (delta > 0 ? " more" : " less");
 }
+
+// Snapshots from 0.1 only contain a total. Never treat a missing baseline as zero.
+export function largestChange(current, previous) {
+  if (!previous) return null;
+  let biggest = null;
+  for (const [title, bytes] of Object.entries(current)) {
+    const baseline = previous[title];
+    if (!Number.isSafeInteger(baseline) || baseline < 0) return null;
+    const delta = bytes - baseline;
+    if (delta && (!biggest || Math.abs(delta) > Math.abs(biggest.delta))) {
+      biggest = { title, delta };
+    }
+  }
+  return biggest;
+}

@@ -142,7 +142,12 @@ const server = http.createServer((req, res) => {
     popup = await open();
     assert.equal(await popup.locator("#blocking").innerText(), "Off");
     assert.match(await popup.locator("#change").innerText(), /more vs/);
+    assert.match(
+      await popup.locator("#driver").innerText(),
+      /Scripts changed most/,
+    );
     await popup.locator("#clear").click();
+    await popup.locator("#driver").waitFor({ state: "hidden" });
     await popup.locator("#clear").waitFor({ state: "hidden" });
     await popup.close();
     await visit("other.test", true);

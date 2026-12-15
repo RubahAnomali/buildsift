@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "BuildSift — Ad Blocker & Page Size",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Block common third-party ad networks, pause on individual sites and compare page sizes on your device.",
   "minimum_chrome_version": "101",
   "permissions": [

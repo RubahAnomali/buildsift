@@ -1,6 +1,7 @@
 import { skipAvailableAd } from "./player.mjs";
 import {
   category,
+  largestChange,
   readPage,
   summarize,
   pageKey,
@@ -82,6 +83,15 @@ function renderSizes() {
 async function renderComparison() {
   const { saved } = await api.storage.local.get("saved");
   const same = saved?.key === key;
+  const biggest =
+    same && stats.bytes ? largestChange(stats.groups, saved.groups) : null;
+  $("driver").hidden = !biggest;
+  $("driver").textContent = biggest
+    ? biggest.title +
+      " changed most (" +
+      size(Math.abs(biggest.delta)) +
+      (biggest.delta > 0 ? " more)" : " less)")
+    : "";
   $("clear").hidden = !saved;
   $("save").disabled = !stats.bytes || page.loading;
   $("save").textContent = saved ? "Replace size" : "Save size";
@@ -239,7 +249,10 @@ $("skip").onclick = async () => {
 async function updateSaved(remove) {
   try {
     if (remove) await api.storage.local.remove("saved");
-    else await api.storage.local.set({ saved: { key, bytes: stats.bytes } });
+    else
+      await api.storage.local.set({
+        saved: { key, bytes: stats.bytes, groups: stats.groups },
+      });
     await renderComparison();
   } catch {
     $("status").textContent = "Could not update the saved size on this device.";

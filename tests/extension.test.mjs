@@ -8,7 +8,13 @@ import {
   exceptionFor,
   toggleRules,
 } from "../extension/blocking.mjs";
-import { difference, pageKey, size, summarize } from "../extension/measure.mjs";
+import {
+  largestChange,
+  difference,
+  pageKey,
+  size,
+  summarize,
+} from "../extension/measure.mjs";
 
 const json = (name) =>
   JSON.parse(readFileSync(new URL("../extension/" + name, import.meta.url)));
@@ -137,5 +143,32 @@ test("the player action only invokes a visible, enabled skip control during an a
     delete globalThis.document;
     delete globalThis.location;
     delete globalThis.getComputedStyle;
+  }
+});
+
+test("comparisons show the largest absolute change even if net transfer is flat", () => {
+  assert.deepEqual(
+    largestChange(
+      { Images: 0, Scripts: 500, Media: 100 },
+      { Images: 600, Scripts: 0, Media: 0 },
+    ),
+    { title: "Images", delta: -600 },
+  );
+  assert.deepEqual(
+    largestChange({ Images: 300, Scripts: 900 }, { Images: 200, Scripts: 0 }),
+    { title: "Scripts", delta: 900 },
+  );
+});
+
+test("legacy, incomplete and equal baselines never suggest a cause", () => {
+  const now = { Images: 500, Scripts: 99 };
+  for (const baseline of [
+    undefined,
+    {},
+    { Images: 0 },
+    { Images: -1, Scripts: 100 },
+    now,
+  ]) {
+    assert.equal(largestChange(now, baseline), null);
   }
 });
