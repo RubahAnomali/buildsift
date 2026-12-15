@@ -22,7 +22,9 @@ const server = http.createServer((req, res) => {
   const context = await chromium.launchPersistentContext("", {
     ignoreDefaultArgs: ["--disable-extensions"],
     headless: true,
-    channel: "chromium",
+    ...(process.env.CHROMIUM_BINARY
+      ? { executablePath: process.env.CHROMIUM_BINARY }
+      : { channel: "chromium" }),
     args: [
       "--enable-unsafe-extension-debugging",
       "--no-proxy-server",
@@ -31,10 +33,13 @@ const server = http.createServer((req, res) => {
   });
   try {
     const page = context.pages()[0];
+    page.setDefaultTimeout(8000);
 
     const admin = await context.browser().newBrowserCDPSession();
     const { id } = await admin.send("Extensions.loadUnpacked", {
-      path: require("node:path").resolve(__dirname, "../extension"),
+      path:
+        process.env.EXTENSION_DIR ||
+        require("node:path").resolve(__dirname, "../extension"),
     });
     const { targetId } = (
       await admin.send("Target.getTargets", { filter: [{ type: "tab" }] })
@@ -46,15 +51,19 @@ const server = http.createServer((req, res) => {
       console.log(host, flags);
       assert.deepEqual(flags, [true, !blocked]);
     };
+    // Wait for installation before serving the first fixture.
     await page.waitForTimeout(800);
     await visit("reading.test", true);
     // Chromium exposes extension popups as separate DevTools targets outside the page list.
     const open = async () => {
       await admin.send("Extensions.triggerAction", { id, targetId });
-      await page.waitForTimeout(600);
-      const target = (await admin.send("Target.getTargets")).targetInfos.find(
-        (t) => t.url.includes("popup.html"),
-      );
+      let target;
+      for (let attempt = 0; attempt < 45 && !target; attempt++) {
+        await page.waitForTimeout(100);
+        target = (await admin.send("Target.getTargets")).targetInfos.find(
+          (t) => t.url === "chrome-extension://" + id + "/popup.html",
+        );
+      }
       if (!target) throw Error("No popup");
       const { sessionId } = await admin.send("Target.attachToTarget", {
         targetId: target.targetId,
@@ -69,9 +78,14 @@ const server = http.createServer((req, res) => {
             const data = JSON.parse(e.message);
             if (data.id !== id) return;
             admin.off("Target.receivedMessageFromTarget", onMessage);
+            clearTimeout(timeout);
             if (data.error) reject(Error(data.error.message));
             else resolve(data.result);
           }
+          const timeout = setTimeout(() => {
+            admin.off("Target.receivedMessageFromTarget", onMessage);
+            reject(new Error("Popup did not answer " + method));
+          }, 5000);
           admin.on("Target.receivedMessageFromTarget", onMessage);
           admin
             .send("Target.sendMessageToTarget", {
@@ -81,9 +95,14 @@ const server = http.createServer((req, res) => {
             .catch(reject);
         });
       }
-      const run = async (expression) =>
-        (await send("Runtime.evaluate", { expression, returnByValue: true }))
-          .result.value;
+      const run = async (expression) => {
+        const result = await send("Runtime.evaluate", {
+          expression,
+          returnByValue: true,
+        });
+        if (result.exceptionDetails) throw Error(result.exceptionDetails.text);
+        return result.result.value;
+      };
       const popup = {
         locator(selector) {
           const el = "document.querySelector('" + selector + "')";
@@ -95,7 +114,7 @@ const server = http.createServer((req, res) => {
             },
             async waitFor(opts) {
               for (let i = 0; i < 25; i++) {
-                if ((await run(el + ".hidden")) === (opts.state === "hidden"))
+                if ((await run(el + "?.hidden")) === (opts.state === "hidden"))
                   return;
                 await page.waitForTimeout(100);
               }
@@ -110,6 +129,7 @@ const server = http.createServer((req, res) => {
         },
       };
 
+      await popup.locator("main").waitFor({});
       return popup;
     };
     let popup = await open();
