@@ -2,7 +2,7 @@
 
 A browser extension that blocks requests to selected third-party ad networks. Turn it off everywhere or pause it for one website. Open the popup to see blocked requests and the largest downloads your browser reports.
 
-**[Download the desktop release candidate](https://github.com/RubahAnomali/buildsift/releases/latest)** · [How it works](#controls) · [Privacy](#privacy) · [Tests](#development)
+**[Download the desktop release](https://github.com/RubahAnomali/buildsift/releases/latest)** · [How it works](#controls) · [Privacy](#privacy) · [Tests](#development)
 
 ## Install from GitHub
 
@@ -14,6 +14,10 @@ Choose the package for your browser under **Assets**. GitHub's source archives i
 | Firefox 142+ | `BuildSift-firefox-*.zip` | Extract the ZIP. Open `about:debugging#/runtime/this-firefox`, select **Load Temporary Add-on**, then pick `manifest.json`. Firefox removes the unsigned preview at restart. |
 
 In Chrome the extensions page is `chrome://extensions`. In Edge it is `edge://extensions`. Pin BuildSift in the extensions menu and reload existing tabs. These GitHub builds require manual updates. There is no Safari, native app, mobile or store release yet.
+
+### Check your installation
+
+Open a regular website and select BuildSift. Check that **Ad blocking** and **On this site** both show **On**. Pause the site, reload it and check that the pause is still shown. Open a different hostname and confirm blocking is still on there. Return to the first site, switch blocking back on and reload. A zero or unavailable request count alone does not indicate a broken installation.
 
 ### Update without uninstalling
 
@@ -60,5 +64,7 @@ node tests/popup-smoke.cjs
 ```
 
 Set `EXTENSION_DIR` to an absolute extracted package directory to test that artifact instead of the source tree. Set `CHROMIUM_BINARY` to a compatible browser executable for the native smoke test. Run these commands with a fresh temporary profile, never your everyday profile.
+
+The Chromium test also checks that a pause stays on the exact hostname and that a listed host can load its own page and scripts. For every bundled domain, it uses the browser's `testMatchOutcome` API to check third-party scripts and images, first-party requests, top-level navigation and lookalike domains. The API evaluates hypothetical requests locally.
 
 The [original Python build size tool](tools/BUILD_SIZE.md) measures unpacked folders and is separate from the extension.

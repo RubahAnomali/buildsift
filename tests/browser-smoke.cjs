@@ -1,6 +1,9 @@
 const { chromium } = require("playwright");
 const http = require("node:http");
 const assert = require("node:assert/strict");
+const { cpSync, mkdtempSync, rmSync } = require("node:fs");
+const { tmpdir } = require("node:os");
+const path = require("node:path");
 const server = http.createServer((req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Timing-Allow-Origin", "*");
@@ -28,18 +31,24 @@ const server = http.createServer((req, res) => {
     args: [
       "--enable-unsafe-extension-debugging",
       "--no-proxy-server",
-      "--host-resolver-rules=MAP test.doubleclick.net 127.0.0.1, MAP reading.test 127.0.0.1, MAP other.test 127.0.0.1, MAP www.youtube.com 127.0.0.1, MAP open.spotify.com 127.0.0.1",
+      "--host-resolver-rules=MAP test.doubleclick.net 127.0.0.1, MAP reading.test 127.0.0.1, MAP sub.reading.test 127.0.0.1, MAP other.test 127.0.0.1, MAP www.youtube.com 127.0.0.1, MAP open.spotify.com 127.0.0.1",
     ],
   });
+  const unpacked = mkdtempSync(path.join(tmpdir(), "buildsift-smoke-"));
   try {
+    // Each browser writes its own rule index. Never share it across runs.
+    const source =
+      process.env.EXTENSION_DIR || path.resolve(__dirname, "../extension");
+    cpSync(source, unpacked, {
+      recursive: true,
+      filter: (file) => path.basename(file) !== "_metadata",
+    });
     const page = context.pages()[0];
     page.setDefaultTimeout(8000);
 
     const admin = await context.browser().newBrowserCDPSession();
     const { id } = await admin.send("Extensions.loadUnpacked", {
-      path:
-        process.env.EXTENSION_DIR ||
-        require("node:path").resolve(__dirname, "../extension"),
+      path: unpacked,
     });
     const { targetId } = (
       await admin.send("Target.getTargets", { filter: [{ type: "tab" }] })
@@ -55,7 +64,8 @@ const server = http.createServer((req, res) => {
     await page.waitForTimeout(800);
     await visit("reading.test", true);
     // Chromium exposes extension popups as separate DevTools targets outside the page list.
-    const open = async () => {
+    const open = async (retry = true) => {
+      await page.bringToFront();
       await admin.send("Extensions.triggerAction", { id, targetId });
       let target;
       for (let attempt = 0; attempt < 45 && !target; attempt++) {
@@ -92,7 +102,11 @@ const server = http.createServer((req, res) => {
               sessionId,
               message: JSON.stringify({ method, params, id }),
             })
-            .catch(reject);
+            .catch((error) => {
+              admin.off("Target.receivedMessageFromTarget", onMessage);
+              clearTimeout(timeout);
+              reject(error);
+            });
         });
       }
       const run = async (expression) => {
@@ -129,7 +143,21 @@ const server = http.createServer((req, res) => {
         },
       };
 
-      await popup.locator("main").waitFor({});
+      try {
+        await popup.locator("main").waitFor({});
+      } catch (error) {
+        // Edge can dismiss the toolbar popup during startup. Only reopen a
+        // confirmed lost target before the first interaction. Never replay a click.
+        const targets = (await admin.send("Target.getTargets")).targetInfos;
+        if (
+          !retry ||
+          !error.message.includes("No session with given id") ||
+          targets.some((t) => t.targetId === target.targetId)
+        )
+          throw error;
+        console.warn("Popup closed before interaction. Reopening once.");
+        return open(false);
+      }
       return popup;
     };
     let popup = await open();
@@ -185,6 +213,7 @@ const server = http.createServer((req, res) => {
     await popup.locator("#global").click();
     await popup.close();
     await visit("other.test", true);
+    await visit("sub.reading.test", true);
     await visit("reading.test", false);
     popup = await open();
     await popup.locator("#blocking").click();
@@ -219,10 +248,51 @@ const server = http.createServer((req, res) => {
     await popup.locator("#skip").click();
     assert.equal(await page.locator("button").innerText(), "123");
     await popup.close();
+
+    // A listed host must still load as the top-level site and serve its own scripts.
+    await visit("test.doubleclick.net", false);
+    // Ask the browser to evaluate the installed rules without contacting ad networks.
+    await page.goto("chrome-extension://" + id + "/popup.html");
+    const checks = await page.evaluate(async () => {
+      const rules = await (await fetch("rules.json")).json();
+      const domains = rules.flatMap((rule) => rule.condition.requestDomains);
+      const failures = [];
+      for (const domain of domains) {
+        const site = "https://reading.test";
+        for (const [host, initiator, type, expected] of [
+          [domain, site, "script", true],
+          ["cdn." + domain, site, "image", true],
+          [domain, site, "main_frame", false],
+          ["cdn." + domain, "https://" + domain, "script", false],
+          ["not-" + domain, site, "script", false],
+          [domain + ".example.test", site, "script", false],
+        ]) {
+          const { matchedRules } =
+            await chrome.declarativeNetRequest.testMatchOutcome({
+              url: "https://" + host + "/ad",
+              initiator,
+              type,
+            });
+          if (
+            matchedRules.some((rule) => rule.rulesetId === "ads") !== expected
+          )
+            failures.push({ host, initiator, type, expected });
+        }
+      }
+      return { count: domains.length, failures };
+    });
+    assert.ok(checks.count > 0);
+    assert.deepEqual(checks.failures, []);
+    console.log(
+      "Verified blocking and exclusions for",
+      checks.count,
+      "domains",
+    );
     console.log("PASS");
   } finally {
     await context.close();
     server.close();
+    rmSync(unpacked, { recursive: true, force: true, maxRetries: 3 });
   }
 })().catch((e) => {
   console.error(e);

@@ -1,6 +1,6 @@
 # BuildSift privacy policy
 
-Effective December 15, 2026 · Desktop extension 0.3.0
+Effective December 15, 2026 · Desktop extensions 0.3.0 and 0.3.1
 
 BuildSift filters requests to selected ad networks and lets you check page transfers in your browser. It requires no account. BuildSift does not send personal information or browsing data to the developer or to a separate analytics or advertising service. The extension has no server, analytics SDK or remote filter downloads.
 
