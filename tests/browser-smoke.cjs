@@ -210,6 +210,12 @@ const server = http.createServer((req, res) => {
     await popup.locator("#skip").click();
     assert.match(await popup.locator("#feedback").innerText(), /No available/);
     await page.locator("button").evaluate((el) => (el.disabled = false));
+    const player = page.locator("#movie_player");
+    await player.evaluate((el) => (el.style.opacity = "0"));
+    await popup.locator("#skip").click();
+    assert.match(await popup.locator("#feedback").innerText(), /No available/);
+    assert.equal(await page.locator("button").textContent(), "Skip");
+    await player.evaluate((el) => (el.style.opacity = "1"));
     await popup.locator("#skip").click();
     assert.equal(await page.locator("button").innerText(), "123");
     await popup.close();

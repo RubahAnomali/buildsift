@@ -118,7 +118,8 @@ test("the player action only invokes a visible, enabled skip control during an a
   const button = {
     disabled: true,
     getAttribute: () => null,
-    getClientRects: () => [1],
+    getClientRects: () => [{ width: 72, height: 32 }],
+    parentElement: { opacity: "1" },
     click() {
       clicks++;
     },
@@ -129,11 +130,22 @@ test("the player action only invokes a visible, enabled skip control during an a
     querySelector: (selector) =>
       selector === "#movie_player.ad-showing" ? player : null,
   };
-  globalThis.getComputedStyle = () => ({ visibility: "visible", opacity: "1" });
+  globalThis.getComputedStyle = (node) => ({
+    visibility: "visible",
+    opacity: node.opacity ?? "1",
+  });
   try {
     assert.equal(skipAvailableAd(), false);
     button.disabled = false;
+    button.parentElement.opacity = "0";
+    assert.equal(skipAvailableAd(), false);
+    button.parentElement.opacity = "1";
+    button.parentElement.inert = true;
+    assert.equal(skipAvailableAd(), false);
+    button.parentElement.inert = false;
     assert.equal(skipAvailableAd(), true);
+    button.getClientRects = () => [{ width: 0, height: 32 }];
+    assert.equal(skipAvailableAd(), false);
     button.getClientRects = () => [];
     assert.equal(skipAvailableAd(), false);
     globalThis.location.hostname = "fake.test";

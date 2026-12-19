@@ -12,15 +12,24 @@ export function skipAvailableAd() {
   const buttons = player.querySelectorAll(
     "button.ytp-skip-ad-button, button.ytp-ad-skip-button, button.ytp-ad-skip-button-modern",
   );
+  // Opacity on a player overlay hides its children without being inherited.
+  function hiddenByOverlay(node) {
+    for (; node; node = node.parentElement) {
+      if (node.inert || getComputedStyle(node).opacity === "0") return true;
+    }
+    return false;
+  }
   for (const button of buttons) {
     if (button.disabled || button.getAttribute("aria-disabled") === "true")
       continue;
     const style = getComputedStyle(button);
     if (
-      !button.getClientRects().length ||
+      !Array.from(button.getClientRects()).some(
+        (rect) => rect.width > 0 && rect.height > 0,
+      ) ||
       style.visibility !== "visible" ||
-      style.opacity === "0" ||
-      style.pointerEvents === "none"
+      style.pointerEvents === "none" ||
+      hiddenByOverlay(button)
     )
       continue;
     button.click();
