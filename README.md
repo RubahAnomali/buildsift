@@ -2,24 +2,31 @@
 
 A browser extension that blocks requests to selected third-party ad networks. Turn it off everywhere or pause it for one website. Open the popup to see blocked requests and the largest downloads your browser reports.
 
-**[Download the desktop release](https://github.com/RubahAnomali/buildsift/releases/latest)** · [How it works](#controls) · [Privacy](#privacy) · [Tests](#development)
+[Install](#install) · [How it works](#controls) · [Privacy](#privacy) · [Tests](#development)
 
-## Install from GitHub
+## Install
 
-Choose the package for your browser under **Assets**. GitHub's source archives include development files. The smaller BuildSift packages contain just the extension.
+- **Firefox desktop 142 or later.** Open the listing in Firefox and select **Add to Firefox**. [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/buildsift-ad-blocker-page-size/)
+- **Microsoft Edge desktop.** Open the listing in Edge and select **Get**. [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/lenbjlabfigmcijljnhbidcbnfacailc)
+
+Store installations receive updates through your browser.
+
+### Manual installation from GitHub
+
+Open the [latest GitHub release](https://github.com/RubahAnomali/buildsift/releases/latest) and choose your browser package under **Assets**. GitHub's source archives include development files. The smaller BuildSift packages contain just the extension.
 
 | Desktop browser | Package | Installation |
 | --- | --- | --- |
 | Chrome, Edge, Brave, Vivaldi or Opera | `BuildSift-chromium-*.zip` | Extract the ZIP to a permanent folder. Open the browser's extensions page, enable **Developer mode**, choose **Load unpacked**, then select the folder containing `manifest.json`. |
 | Firefox 142+ | `BuildSift-firefox-*.zip` | Extract the ZIP. Open `about:debugging#/runtime/this-firefox`, select **Load Temporary Add-on**, then pick `manifest.json`. Firefox removes the unsigned preview at restart. |
 
-In Chrome the extensions page is `chrome://extensions`. In Edge it is `edge://extensions`. Pin BuildSift in the extensions menu and reload existing tabs. These GitHub builds require manual updates. There is no Safari, native app, mobile or store release yet.
+In Chrome the extensions page is `chrome://extensions`. In Edge it is `edge://extensions`. Pin BuildSift in the extensions menu and reload existing tabs. These GitHub builds require manual updates.
 
 ### Check your installation
 
 Open a regular website and select BuildSift. Check that **Ad blocking** and **On this site** both show **On**. Pause the site, reload it and check that the pause is still shown. Open a different hostname and confirm blocking is still on there. Return to the first site, switch blocking back on and reload. A zero or unavailable request count alone does not indicate a broken installation.
 
-### Update without uninstalling
+### Update a manually installed copy
 
 On Chromium, close the extension popup and replace the files in the same unpacked directory. Open the extensions manager, choose **Reload** on BuildSift, then reload your web pages. Keep the same directory and browser profile. A fresh installation may reset site preferences. For the unsigned Firefox preview, load the new temporary build and recheck your preferences after restarting.
 
